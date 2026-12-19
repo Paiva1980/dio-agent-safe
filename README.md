@@ -13,6 +13,7 @@ Foi adicionada a skill **`vulnerability-analysis`**, que orienta o agente a **pe
 - **`agent/knowledge/security-basics.md`** *(criado)*: base conceitual cobrindo vulnerabilidade, ameaça, risco, tríade CIA (Confidencialidade, Integridade e Disponibilidade) e boas práticas.
 - **`skills/vulnerability-analysis/SKILL.md`** *(criado)*: roteiro passo a passo (`name` e `description` em YAML) com regras defensivas e formato padronizado de análise.
 - **`skills/vulnerability-analysis/README.md`** *(criado)*: documentação resumida do objetivo e fluxo da skill para leitura humana.
+- **`labs/app_lab.py`** *(criado)*: código de laboratório em SQLite usado para validar a análise de SQL Injection (concatenação direta vs. consulta parametrizada).
 
 ## Como rodar no Hermes
 
@@ -24,14 +25,36 @@ hermes
 
 ## Melhoria escolhida
 
-- **Formato padronizado de análise:** todas as respostas seguem uma estrutura consistente destacando **Resumo**, **Conceito**, **Impacto, Probabilidade e Severidade** (Baixa, Média, Alta ou Crítica, com referência ao MITRE ATT&CK / CWE quando aplicável), **Investigação**, **Correção** e **Aprendizado**.
-- **Validação em cenário de infraestrutura:** teste prático simulando um servidor Ubuntu de laboratório exposto na internet, comprovando que o agente lê os arquivos locais e solicita o contexto necessário antes de recomendar comandos.
+- Formato padronizado de análise: todas as respostas seguem uma estrutura consistente destacando Resumo, Conceito, Impacto, Probabilidade e Severidade (Baixa, Média, Alta ou Crítica, com referência ao MITRE ATT&CK / CWE quando aplicável), Investigação, Correção e Aprendizado.
+
+- Validação em infraestrutura e AppSec: testes práticos simulando um servidor Ubuntu de laboratório exposto na internet e um código de login vulnerável a SQL Injection (labs/app_lab.py), comprovando que o agente lê os arquivos locais, solicita contexto antes de sugerir comandos, classifica a falha (CWE-89 / T1190) e conduz a correção até a validação final.
 
 ## Evidência de execução
 
-Execução no Hermes mostrando a leitura automática de `persona.md`, `security-basics.md` e `SKILL.md`, a recusa em assumir severidade sem contexto e a pergunta final sobre portas e serviços expostos:
+### 1. Infraestrutura — servidor Ubuntu exposto
+Leitura automática de `persona.md`, `security-basics.md` e `SKILL.md`, recusa em assumir severidade sem contexto e pergunta final sobre portas e serviços expostos:
 
 ![Execução do Hermes analisando servidor Ubuntu exposto](docs/evidencia-hermes-ubuntu.png)
+
+### 2. AppSec — análise inicial de SQL Injection (`labs/app_lab.py`)
+Inspeção do arquivo de laboratório vulnerável e prompt utilizado no Hermes:
+
+![Análise inicial de SQL Injection em app_lab.py](docs/evidencia-hermes-appsec-analise.png)
+
+### 3. AppSec — diagnóstico e correção (CWE-89 / MITRE ATT&CK T1190)
+Identificação da falha por interpolação direta, avaliação de risco, reescrita com consulta parametrizada (`?`) e pergunta de verificação:
+
+![Correção e classificação CWE-89 / T1190 no Hermes](docs/evidencia-hermes-appsec-correcao.png)
+
+### 4. AppSec — revisão estática e pontos de atenção
+Revisão estática apontando uma versão anterior em leitura e recomendando hash de senha, fechamento de conexão e persistência adequada para produção:
+
+![Revisão estática e pontos de atenção no Hermes](docs/evidencia-hermes-appsec-revisao-estatica.png)
+
+### 5. AppSec — confirmação final da consulta parametrizada
+Validação final de que `labs/app_lab.py` usa dois placeholders (`?`) com a tupla `(usuario, senha)` e registro da divergência de leitura anterior:
+
+![Confirmação da consulta parametrizada em app_lab.py](docs/evidencia-hermes-appsec-confirmacao.png)
 
 ---
 
@@ -151,23 +174,30 @@ O DIO Agent evolui com o tempo. Se você usou Git, rode `git pull` no terminal, 
 
 ## 🗂️ Estrutura do repositório
 
-```text
+```
 dio-agent-safe/
-├── README.md                              Este guia
-├── AGENTS.md                              Definição do agente (lida pelo harness)
-├── CLAUDE.md                              Atalho para o Claude Code
+├── README.md                                      Este guia
+├── AGENTS.md                                      Definição do agente (lida pelo harness)
+├── CLAUDE.md                                      Atalho para o Claude Code
 ├── agent/
-│   ├── persona.md                         A personalidade e o tom do agente
-│   └── knowledge/                         O que o agente sabe sobre a DIO e segurança
-│       └── security-basics.md             Fundamentos de segurança da informação
-├── skills/                                Uma pasta por skill, cada uma com o seu SKILL.md
+│   ├── persona.md                                 A personalidade e o tom do agente
+│   └── knowledge/                                 O que o agente sabe sobre a DIO e segurança
+│       └── security-basics.md                     Fundamentos de segurança da informação
+├── labs/
+│   └── app_lab.py                                 Código de laboratório (login com SQLite)
+├── skills/                                        Uma pasta por skill, cada uma com o seu SKILL.md
 │   └── vulnerability-analysis/
 │       ├── SKILL.md
 │       └── README.md
 └── docs/
-    ├── evidencia-hermes-ubuntu.png        Print do teste no Hermes
-    ├── glossary.md                        Glossário de termos
-    └── youcom-mcp.md                      Como conectar a busca do You.com
+    ├── evidencia-hermes-ubuntu.png                Print: cenário de infraestrutura (Ubuntu exposto)
+    ├── evidencia-hermes-appsec-analise.png        Print: análise inicial de app_lab.py
+    ├── evidencia-hermes-appsec-correcao.png       Print: diagnóstico CWE-89/T1190 e correção
+    ├── evidencia-hermes-appsec-revisao-estatica.png Print: revisão estática e pontos de atenção
+    ├── evidencia-hermes-appsec-confirmacao.png    Print: confirmação da consulta parametrizada
+    ├── glossary.md                                Glossário de termos
+    └── youcom-mcp.md                              Como conectar a busca do You.com
+
 ```
 
 ---
